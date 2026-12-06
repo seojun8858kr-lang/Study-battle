@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study Battle</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#172033;--muted:#788398;--line:#e7ebf2;--blue:#4169e1;--blue2:#edf2ff;--green:#15966b;--shadow:0 10px 30px rgba(30,45,80,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,Pretendard,"Noto Sans KR",system-ui,sans-serif}
+button,input{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:700;background:var(--blue);color:white}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:var(--blue2);color:var(--blue)}.ghost{background:#f1f3f7;color:#4d5870}.danger{background:#fff0f0;color:#c34242}
+.wrap{max-width:1050px;margin:auto;padding:28px 20px 60px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}.brand{display:flex;align-items:center;gap:10px;font-weight:850;font-size:21px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#5478ef,#8da5ff);display:grid;place-items:center;color:white;font-size:19px}.user{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}.user img{width:32px;height:32px;border-radius:50%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:18px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.stat{background:#f8faff;border:1px solid var(--line);border-radius:15px;padding:15px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:23px;margin-top:5px;letter-spacing:-.5px}
+h1{font-size:25px;margin:0 0 5px}h2{font-size:17px;margin:0 0 15px}.muted{color:var(--muted)}.tiny{font-size:12px;color:var(--muted)}.timer{text-align:center;padding:26px 10px 18px}.time{font-size:clamp(42px,8vw,64px);font-weight:850;letter-spacing:-2px;font-variant-numeric:tabular-nums;margin:8px 0}.status{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:5px 11px;background:#eef8f3;color:var(--green);font-size:12px;font-weight:700}.dot{width:7px;height:7px;background:currentColor;border-radius:50%}.timer-actions{display:flex;justify-content:center;gap:10px;margin-top:18px}.timer-actions button{min-width:135px;padding:13px 18px}.member{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.member:last-child{border:0}.avatar{width:38px;height:38px;border-radius:50%;background:#edf1fa;display:grid;place-items:center;font-weight:800;color:#586b9a;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}.member-info{flex:1;min-width:0}.member-info b{display:block}.member-time{font-weight:800;font-variant-numeric:tabular-nums}.rank{font-size:12px;color:var(--muted);width:22px}.roomline{display:flex;align-items:center;justify-content:space-between;gap:10px}.code{font-weight:850;letter-spacing:2px;background:#f3f5fa;padding:8px 12px;border-radius:10px}
+input{width:100%;border:1px solid var(--line);background:#fbfcff;padding:12px 13px;border-radius:11px;outline:none;color:var(--ink)}input:focus{border-color:#8da5ff;box-shadow:0 0 0 3px #edf2ff}.field{display:flex;gap:8px}.field input{flex:1;min-width:0}.stack{display:grid;gap:12px}.empty{padding:25px 10px;text-align:center;color:var(--muted)}.bars{display:grid;gap:10px}.barrow{display:grid;grid-template-columns:44px 1fr 62px;gap:10px;align-items:center;font-size:12px}.track{height:9px;background:#edf0f6;border-radius:99px;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,#5478ef,#8ea6ff);border-radius:99px}.messages{height:210px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:3px 0}.msg{background:#f4f6fb;border-radius:12px;padding:9px 12px;max-width:90%;align-self:flex-start}.msg.mine{background:#edf2ff;align-self:flex-end}.msg b{font-size:12px;display:block;margin-bottom:2px}.msg span{overflow-wrap:anywhere}.login{max-width:460px;margin:9vh auto;text-align:center}.login .card{padding:34px}.login p{color:var(--muted)}.hidden{display:none!important}.notice{padding:11px 13px;border-radius:12px;background:#fff8e8;color:#8b641c;font-size:13px;margin-top:14px}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#172033;color:#fff;padding:11px 16px;border-radius:12px;box-shadow:var(--shadow);z-index:10;font-size:13px;max-width:90vw}
+@media(max-width:760px){.wrap{padding:18px 14px 45px}.grid{grid-template-columns:1fr}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:19px}.card{padding:18px}.user span{display:none}}
+</style>
+</head>
+<body>
+<div id="loginView" class="login">
+  <div class="card">
+    <div class="brand" style="justify-content:center"><div class="logo">⌁</div>Study Battle</div>
+    <h1 style="margin-top:25px">친구와 함께, 더 꾸준하게.</h1>
+    <p>공부 시간을 기록하고 서로의 진행 상황을 실시간으로 확인해 보세요.</p>
+    <button id="googleBtn" style="width:100%;margin-top:16px;background:#fff;color:#263248;border:1px solid var(--line)">G&nbsp; Google 계정으로 시작하기</button>
+    <div class="notice">이 사이트는 공부 시간 기록용입니다. 탭이나 창이 비활성화되면 타이머가 자동으로 멈춥니다.</div>
+  </div>
+</div>
+<div id="appView" class="wrap hidden">
+  <header class="top">
+    <div class="brand"><div class="logo">⌁</div>Study Battle</div>
+    <div class="user"><img id="userPhoto" alt=""><span id="userName"></span><button id="signOut" class="ghost">로그아웃</button></div>
+  </header>
+
+  <section id="roomSetup" class="card">
+    <h1>공부방에 참여해 보세요</h1><p class="muted">친구와 같은 방에서 공부 시간을 비교할 수 있어요.</p>
+    <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:20px">
+      <div class="stack"><h2>새 공부방 만들기</h2><input id="newRoomName" maxlength="30" placeholder="방 이름 (예: 기말고사 같이 준비하기)"><button id="createRoom">공부방 만들기</button></div>
+      <div class="stack"><h2>초대 코드로 입장</h2><input id="joinCode" maxlength="8" placeholder="친구에게 받은 코드" style="text-transform:uppercase"><button id="joinRoom" class="secondary">방 입장하기</button></div>
+    </div>
+    <div id="setupError" class="tiny" style="color:#c34242;margin-top:12px"></div>
+  </section>
+
+  <main id="roomView" class="hidden">
+    <section class="card" style="margin-bottom:18px">
+      <div class="roomline"><div><div class="tiny">MY STUDY ROOM</div><h1 id="roomTitle">공부방</h1></div><div style="text-align:right"><div class="tiny">초대 코드</div><div class="field" style="align-items:center"><span id="roomCode" class="code"></span><button id="copyCode" class="secondary">복사</button></div></div></div>
+    </section>
+    <div class="grid">
+      <div class="stack">
+        <section class="card timer">
+          <div class="tiny">TODAY'S FOCUS TIME</div><div id="timer" class="time">00:00:00</div>
+          <div id="timerStatus" class="status"><span class="dot"></span>대기 중</div>
+          <div class="timer-actions"><button id="startTimer">공부 시작</button><button id="stopTimer" class="secondary hidden">일시 정지</button></div>
+          <p class="tiny" style="margin:14px 0 0">다른 탭으로 이동하거나 창이 비활성화되면 자동으로 정지해요.</p>
+        </section>
+        <section class="card">
+          <h2>오늘의 순위</h2><div id="membersList"><div class="empty">친구를 초대해 보세요.</div></div>
+        </section>
+        <section class="card">
+          <h2>공부 기록 통계</h2><div id="weeklyBars" class="bars"><div class="empty">기록을 쌓으면 최근 7일 통계가 표시돼요.</div></div>
+        </section>
+      </div>
+      <div class="stack">
+        <section class="card">
+          <h2>나의 누적 공부시간</h2><div id="totalTime" style="font-size:32px;font-weight:850;font-variant-numeric:tabular-nums">0시간 0분</div><p class="tiny">이 방에서 기록한 전체 공부시간</p>
+        </section>
+        <section class="card">
+          <h2>응원 메시지</h2><div id="messages" class="messages"><div class="empty">첫 응원 메시지를 보내 보세요!</div></div>
+          <div class="field"><input id="messageInput" maxlength="180" placeholder="친구에게 응원 한마디"><button id="sendMessage">전송</button></div>
+        </section>
+        <section class="card">
+          <h2>공부방 관리</h2><p class="muted" style="font-size:13px">초대 코드를 친구에게 공유하면 같은 방에 참여할 수 있어요.</p><button id="leaveRoom" class="ghost">이 방 나가기</button>
+        </section>
+      </div>
+    </div>
+  </main>
+  <div id="toast" class="toast hidden"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, setPersistence, browserLocalPersistence, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, query, where, onSnapshot, serverTimestamp, runTransaction, increment, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+// Firebase Console에서 발급한 웹 앱 설정을 아래에 입력하세요.
+const firebaseConfig = {
+  apiKey: "AIzaSyBPUq0BgQ8f52e65hGlBkDebSpPvxt2qusI",
+  authDomain: "study-battle-a5a21.firebaseapp.com",
+  projectId: "study-battle-a5a21",
+  storageBucket: "study-battle-a5a21.firebasestorage.app",
+  messagingSenderId: "912368114989",
+  appId: "1:912368114989:web:f0bb34b2a8b482488847a4",
+  measurementId: "G-45SKZ1TFMX"
+};
+const configured = true;
+const $ = id => document.getElementById(id);
+let auth, db, currentUser, currentRoomId, memberUnsub, messageUnsub, roomUnsub;
+let timerRunning=false, timerStartedAt=0, elapsedToday=0, flushHandle=null, memberData=[];
+let lastFlushAt=0, currentMemberRef=null;
+
+function toast(msg){$("toast").textContent=msg;$("toast").classList.remove("hidden");setTimeout(()=>$("toast").classList.add("hidden"),2600)}
+function fmt(sec){sec=Math.max(0,Math.floor(sec||0));let h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(x=>String(x).padStart(2,"0")).join(":")}
+function human(sec){sec=Math.max(0,Math.floor(sec||0));let h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return `${h}시간 ${m}분`}
+function dayKey(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+function setSetupError(s){$("setupError").textContent=s}
+function safeText(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+async function init(){
+ if(!configured){$("googleBtn").onclick=()=>alert("먼저 README의 Firebase 설정 안내에 따라 firebaseConfig를 입력해 주세요.");return}
+ const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
+ await setPersistence(auth,browserLocalPersistence);
+ $("googleBtn").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){alert("로그인에 실패했어요: "+e.message)}};
+ onAuthStateChanged(auth,async user=>{
+  currentUser=user;
+  if(!user){$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");return}
+  $("loginView").classList.add("hidden");$("appView").classList.remove("hidden");
+  $("userName").textContent=user.displayName||user.email;$("userPhoto").src=user.photoURL||"";
+  await restoreRoom();
+ });
+ $("signOut").onclick=async()=>{await pauseTimer(true);await signOut(auth)};
+ $("createRoom").onclick=createRoom;$("joinRoom").onclick=joinRoom;
+ $("copyCode").onclick=()=>navigator.clipboard.writeText($("roomCode").textContent).then(()=>toast("초대 코드를 복사했어요."));
+ $("startTimer").onclick=startTimer;$("stopTimer").onclick=()=>pauseTimer(false);
+ $("sendMessage").onclick=sendMessage;$("messageInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendMessage()});
+ $("leaveRoom").onclick=async()=>{await pauseTimer(true);if(currentRoomId){await updateDoc(doc(db,"rooms",currentRoomId,"members",currentUser.uid),{active:false}).catch(()=>{});localStorage.removeItem("studyBattleRoom");cleanupRoom();$("roomSetup").classList.remove("hidden");$("roomView").classList.add("hidden")}};
+ document.addEventListener("visibilitychange",()=>{if(document.hidden&&timerRunning)pauseTimer(true)});
+ window.addEventListener("blur",()=>{if(timerRunning)pauseTimer(true)});
+}
+async function restoreRoom(){
+ const saved=localStorage.getItem("studyBattleRoom");
+ if(saved){const m=await getDoc(doc(db,"rooms",saved,"members",currentUser.uid));if(m.exists()&&m.data().active!==false){await enterRoom(saved);return}}
+ $("roomSetup").classList.remove("hidden");$("roomView").classList.add("hidden");
+}
+async function createRoom(){
+ setSetupError("");let name=$("newRoomName").value.trim()||"우리 공부방";
+ try{
+  const code=Math.random().toString(36).slice(2,8).toUpperCase();
+  const roomRef=doc(collection(db,"rooms"));
+  await setDoc(roomRef,{name,code,ownerId:currentUser.uid,createdAt:serverTimestamp()});
+  await setDoc(doc(db,"rooms",roomRef.id,"members",currentUser.uid),{uid:currentUser.uid,name:currentUser.displayName||"사용자",photoURL:currentUser.photoURL||"",totalSeconds:0,todaySeconds:0,todayDate:dayKey(),active:true,joinedAt:serverTimestamp()});
+  await enterRoom(roomRef.id);
+ }catch(e){setSetupError("방을 만들지 못했어요: "+e.message)}
+}
+async function joinRoom(){
+ setSetupError("");const code=$("joinCode").value.trim().toUpperCase();if(!code){setSetupError("초대 코드를 입력해 주세요.");return}
+ try{
+  const q=query(collection(db,"rooms"),where("code","==",code),limit(1));const snap=await getDocs(q);
+  if(snap.empty){setSetupError("해당 초대 코드를 찾을 수 없어요.");return}
+  const r=snap.docs[0],memberRef=doc(db,"rooms",r.id,"members",currentUser.uid),old=await getDoc(memberRef);
+  if(old.exists()) await updateDoc(memberRef,{active:true,name:currentUser.displayName||"사용자",photoURL:currentUser.photoURL||""});
+  else await setDoc(memberRef,{uid:currentUser.uid,name:currentUser.displayName||"사용자",photoURL:currentUser.photoURL||"",totalSeconds:0,todaySeconds:0,todayDate:dayKey(),active:true,joinedAt:serverTimestamp()});
+  await enterRoom(r.id);
+ }catch(e){setSetupError("입장하지 못했어요: "+e.message)}
+}
+function cleanupRoom(){if(memberUnsub)memberUnsub();if(messageUnsub)messageUnsub();if(roomUnsub)roomUnsub();memberUnsub=messageUnsub=roomUnsub=null;currentRoomId=null;currentMemberRef=null}
+async function enterRoom(roomId){
+ cleanupRoom();currentRoomId=roomId;currentMemberRef=doc(db,"rooms",roomId,"members",currentUser.uid);
+ localStorage.setItem("studyBattleRoom",roomId);$("roomSetup").classList.add("hidden");$("roomView").classList.remove("hidden");
+ const roomSnap=await getDoc(doc(db,"rooms",roomId));if(!roomSnap.exists()){toast("공부방을 찾을 수 없어요.");return}
+ $("roomTitle").textContent=roomSnap.data().name||"공부방";$("roomCode").textContent=roomSnap.data().code||"------";
+ const mySnap=await getDoc(currentMemberRef);const mine=mySnap.data()||{};
+ elapsedToday=mine.todayDate===dayKey()?(mine.todaySeconds||0):0;
+ if(mine.todayDate!==dayKey())await updateDoc(currentMemberRef,{todayDate:dayKey(),todaySeconds:0});
+ renderTimer();
+ memberUnsub=onSnapshot(collection(db,"rooms",roomId,"members"),snap=>{
+  memberData=snap.docs.map(d=>d.data()).filter(m=>m.active!==false);
+  renderMembers();const me=memberData.find(m=>m.uid===currentUser.uid);if(me){$("totalTime").textContent=human(me.totalSeconds||0);if(me.todayDate===dayKey())elapsedToday=Math.max(elapsedToday,me.todaySeconds||0);renderTimer()}
+ });
+ const mq=query(collection(db,"rooms",roomId,"messages"),orderBy("createdAt","asc"),limit(80));
+ messageUnsub=onSnapshot(mq,snap=>renderMessages(snap.docs.map(d=>d.data())));
+ renderWeekly();
+}
+function renderTimer(){$("timer").textContent=fmt(elapsedToday+(timerRunning?(Date.now()-timerStartedAt)/1000:0));$("timerStatus").innerHTML=timerRunning?'<span class="dot"></span>공부 중':'<span class="dot"></span>대기 중';$("timerStatus").style.background=timerRunning?"#eef8f3":"#f1f3f7";$("timerStatus").style.color=timerRunning?"#15966b":"#788398";$("startTimer").classList.toggle("hidden",timerRunning);$("stopTimer").classList.toggle("hidden",!timerRunning)}
+function renderMembers(){
+ const sorted=[...memberData].sort((a,b)=>(b.todayDate===dayKey()?b.todaySeconds||0:0)-(a.todayDate===dayKey()?a.todaySeconds||0:0));
+ $("membersList").innerHTML=sorted.length?sorted.map((m,i)=>{let sec=m.todayDate===dayKey()?m.todaySeconds||0:0;let avatar=m.photoURL?`<img src="${safeText(m.photoURL)}">`:safeText((m.name||"?").slice(0,1));return `<div class="member"><div class="rank">${i+1}위</div><div class="avatar">${avatar}</div><div class="member-info"><b>${safeText(m.name||"사용자")} ${m.uid===currentUser.uid?'<span class="tiny">(나)</span>':""}</b><span class="tiny">${m.uid===currentUser.uid?"내 공부 기록": "오늘의 공부시간"}</span></div><div class="member-time">${fmt(sec)}</div></div>`}).join(""):'<div class="empty">아직 참여한 친구가 없어요.</div>';
+}
+async function startTimer(){
+ if(!currentRoomId||timerRunning)return;
+ if(document.hidden||!document.hasFocus()){toast("창이 활성화된 상태에서 시작해 주세요.");return}
+ timerRunning=true;timerStartedAt=Date.now();lastFlushAt=Date.now();renderTimer();
+ flushHandle=setInterval(()=>{if(timerRunning)flushTime(false)},5000);
+}
+async function flushTime(final){
+ if(!timerRunning||!currentMemberRef)return;
+ const now=Date.now(),delta=Math.max(0,Math.floor((now-lastFlushAt)/1000));if(delta<1)return;
+ lastFlushAt+=delta*1000;elapsedToday+=delta;timerStartedAt=now;renderTimer();
+ const today=dayKey();
+ try{
+  await runTransaction(db,async tx=>{
+   const snap=await tx.get(currentMemberRef);if(!snap.exists())return;
+   const d=snap.data(),base=d.todayDate===today?(d.todaySeconds||0):0;
+   tx.update(currentMemberRef,{totalSeconds:increment(delta),todaySeconds:base+delta,todayDate:today,lastStudiedAt:serverTimestamp()});
+   const dayRef=doc(db,"rooms",currentRoomId,"members",currentUser.uid,"days",today);
+   tx.set(dayRef,{date:today,seconds:increment(delta)},{merge:true});
+  });
+ }catch(e){console.error(e);toast("기록 저장에 실패했어요. 연결 상태를 확인해 주세요.")}
+}
+async function pauseTimer(silent){
+ if(!timerRunning)return;
+ clearInterval(flushHandle);await flushTime(true);timerRunning=false;renderTimer();if(!silent)toast("공부 시간을 저장했어요.");
+}
+function renderMessages(list){
+ const box=$("messages");if(!list.length){box.innerHTML='<div class="empty">첫 응원 메시지를 보내 보세요!</div>';return}
+ box.innerHTML=list.map(m=>`<div class="msg ${m.uid===currentUser.uid?"mine":""}"><b>${safeText(m.name||"사용자")}</b><span>${safeText(m.text||"")}</span></div>`).join("");box.scrollTop=box.scrollHeight;
+}
+async function sendMessage(){
+ const text=$("messageInput").value.trim();if(!text||!currentRoomId)return;
+ $("sendMessage").disabled=true;
+ try{await addDoc(collection(db,"rooms",currentRoomId,"messages"),{uid:currentUser.uid,name:currentUser.displayName||"사용자",text,createdAt:serverTimestamp()});$("messageInput").value=""}
+ catch(e){toast("메시지를 보내지 못했어요.")}
+ finally{$("sendMessage").disabled=false}
+}
+async function renderWeekly(){
+ const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
+ try{
+  const refs=days.map(d=>doc(db,"rooms",currentRoomId,"members",currentUser.uid,"days",dayKey(d)));
+  const snaps=await Promise.all(refs.map(r=>getDoc(r)));
+  const vals=snaps.map((s,i)=>({label:["일","월","화","수","목","금","토"][days[i].getDay()],seconds:s.exists()?s.data().seconds||0:0}));
+  const max=Math.max(3600,...vals.map(x=>x.seconds));
+  $("weeklyBars").innerHTML=vals.map(v=>`<div class="barrow"><span>${v.label}요일</span><div class="track"><div class="fill" style="width:${Math.max(0,v.seconds/max*100)}%"></div></div><b style="text-align:right">${Math.floor(v.seconds/3600)}h ${Math.floor(v.seconds%3600/60)}m</b></div>`).join("");
+ }catch(e){$("weeklyBars").innerHTML='<div class="empty">통계를 불러오지 못했어요.</div>'}
+}
+init().catch(e=>{console.error(e);alert("초기화 오류: "+e.message)});
+</script>
+</body>
+</html>
