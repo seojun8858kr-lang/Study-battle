@@ -97,6 +97,7 @@ const $ = id => document.getElementById(id);
 let auth, db, currentUser, currentRoomId, memberUnsub, messageUnsub, roomUnsub;
 let timerRunning=false, timerStartedAt=0, elapsedToday=0, flushHandle=null, memberData=[];
 let lastFlushAt=0, currentMemberRef=null;
+let displayHandle=null;
 
 function toast(msg){$("toast").textContent=msg;$("toast").classList.remove("hidden");setTimeout(()=>$("toast").classList.add("hidden"),2600)}
 function fmt(sec){sec=Math.max(0,Math.floor(sec||0));let h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(x=>String(x).padStart(2,"0")).join(":")}
@@ -265,7 +266,16 @@ async function startTimer(){
  timerStartedAt=Date.now();
  lastFlushAt=Date.now();
  renderTimer();
- flushHandle=setInterval(()=>{if(timerRunning)flushTime(false)},5000);
+
+ // 화면의 시간은 1초마다 갱신
+ displayHandle=setInterval(()=>{
+  if(timerRunning)renderTimer();
+ },1000);
+
+ // 실제 공부 시간은 5초마다 저장
+ flushHandle=setInterval(()=>{
+  if(timerRunning)flushTime(false);
+ },5000);
 }
 
 async function flushTime(final){
@@ -294,10 +304,15 @@ async function flushTime(final){
 
 async function pauseTimer(silent){
  if(!timerRunning)return;
+
  clearInterval(flushHandle);
+ clearInterval(displayHandle);
+
  await flushTime(true);
+
  timerRunning=false;
  renderTimer();
+
  if(!silent)toast("공부 시간을 저장했어요.");
 }
 
