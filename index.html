@@ -78,10 +78,10 @@ input{width:100%;border:1px solid var(--line);background:#fbfcff;padding:12px 13
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, setPersistence, browserLocalPersistence, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, setPersistence, browserLocalPersistence, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, query, where, onSnapshot, serverTimestamp, runTransaction, increment, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-// Firebase Console에서 발급한 웹 앱 설정을 아래에 입력하세요.
+// Firebase Console에서 발급한 웹 앱 설정
 const firebaseConfig = {
   apiKey: "AIzaSyBPUq0BgQ8f52e65hGlBkDebSpPvxt2qusI",
   authDomain: "study-battle-a5a21.firebaseapp.com",
@@ -91,6 +91,7 @@ const firebaseConfig = {
   appId: "1:912368114989:web:f0bb34b2a8b482488847a4",
   measurementId: "G-45SKZ1TFMX"
 };
+
 const configured = true;
 const $ = id => document.getElementById(id);
 let auth, db, currentUser, currentRoomId, memberUnsub, messageUnsub, roomUnsub;
@@ -105,33 +106,76 @@ function setSetupError(s){$("setupError").textContent=s}
 function safeText(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
 async function init(){
- if(!configured){$("googleBtn").onclick=()=>alert("먼저 README의 Firebase 설정 안내에 따라 firebaseConfig를 입력해 주세요.");return}
- const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
+ if(!configured){$("googleBtn").onclick=()=>alert("Firebase 설정을 확인해 주세요.");return}
+ const app=initializeApp(firebaseConfig);
+ auth=getAuth(app);
+ db=getFirestore(app);
  await setPersistence(auth,browserLocalPersistence);
- $("googleBtn").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){alert("로그인에 실패했어요: "+e.message)}};
+
+ // 리디렉션 로그인 결과를 확인한다.
+ try{
+  await getRedirectResult(auth);
+ }catch(e){
+  alert("Google 로그인에 실패했어요: "+e.code+" / "+e.message);
+ }
+
+ $("googleBtn").onclick=async()=>{
+  try{
+   await signInWithRedirect(auth,new GoogleAuthProvider());
+  }catch(e){
+   alert("로그인을 시작하지 못했어요: "+e.code+" / "+e.message);
+  }
+ };
+
  onAuthStateChanged(auth,async user=>{
   currentUser=user;
-  if(!user){$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");return}
-  $("loginView").classList.add("hidden");$("appView").classList.remove("hidden");
-  $("userName").textContent=user.displayName||user.email;$("userPhoto").src=user.photoURL||"";
+  if(!user){
+   $("loginView").classList.remove("hidden");
+   $("appView").classList.add("hidden");
+   return;
+  }
+  $("loginView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  $("userName").textContent=user.displayName||user.email;
+  $("userPhoto").src=user.photoURL||"";
   await restoreRoom();
  });
+
  $("signOut").onclick=async()=>{await pauseTimer(true);await signOut(auth)};
- $("createRoom").onclick=createRoom;$("joinRoom").onclick=joinRoom;
+ $("createRoom").onclick=createRoom;
+ $("joinRoom").onclick=joinRoom;
  $("copyCode").onclick=()=>navigator.clipboard.writeText($("roomCode").textContent).then(()=>toast("초대 코드를 복사했어요."));
- $("startTimer").onclick=startTimer;$("stopTimer").onclick=()=>pauseTimer(false);
- $("sendMessage").onclick=sendMessage;$("messageInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendMessage()});
- $("leaveRoom").onclick=async()=>{await pauseTimer(true);if(currentRoomId){await updateDoc(doc(db,"rooms",currentRoomId,"members",currentUser.uid),{active:false}).catch(()=>{});localStorage.removeItem("studyBattleRoom");cleanupRoom();$("roomSetup").classList.remove("hidden");$("roomView").classList.add("hidden")}};
+ $("startTimer").onclick=startTimer;
+ $("stopTimer").onclick=()=>pauseTimer(false);
+ $("sendMessage").onclick=sendMessage;
+ $("messageInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendMessage()});
+ $("leaveRoom").onclick=async()=>{
+  await pauseTimer(true);
+  if(currentRoomId){
+   await updateDoc(doc(db,"rooms",currentRoomId,"members",currentUser.uid),{active:false}).catch(()=>{});
+   localStorage.removeItem("studyBattleRoom");
+   cleanupRoom();
+   $("roomSetup").classList.remove("hidden");
+   $("roomView").classList.add("hidden");
+  }
+ };
  document.addEventListener("visibilitychange",()=>{if(document.hidden&&timerRunning)pauseTimer(true)});
  window.addEventListener("blur",()=>{if(timerRunning)pauseTimer(true)});
 }
+
 async function restoreRoom(){
  const saved=localStorage.getItem("studyBattleRoom");
- if(saved){const m=await getDoc(doc(db,"rooms",saved,"members",currentUser.uid));if(m.exists()&&m.data().active!==false){await enterRoom(saved);return}}
- $("roomSetup").classList.remove("hidden");$("roomView").classList.add("hidden");
+ if(saved){
+  const m=await getDoc(doc(db,"rooms",saved,"members",currentUser.uid));
+  if(m.exists()&&m.data().active!==false){await enterRoom(saved);return}
+ }
+ $("roomSetup").classList.remove("hidden");
+ $("roomView").classList.add("hidden");
 }
+
 async function createRoom(){
- setSetupError("");let name=$("newRoomName").value.trim()||"우리 공부방";
+ setSetupError("");
+ let name=$("newRoomName").value.trim()||"우리 공부방";
  try{
   const code=Math.random().toString(36).slice(2,8).toUpperCase();
   const roomRef=doc(collection(db,"rooms"));
@@ -140,10 +184,14 @@ async function createRoom(){
   await enterRoom(roomRef.id);
  }catch(e){setSetupError("방을 만들지 못했어요: "+e.message)}
 }
+
 async function joinRoom(){
- setSetupError("");const code=$("joinCode").value.trim().toUpperCase();if(!code){setSetupError("초대 코드를 입력해 주세요.");return}
+ setSetupError("");
+ const code=$("joinCode").value.trim().toUpperCase();
+ if(!code){setSetupError("초대 코드를 입력해 주세요.");return}
  try{
-  const q=query(collection(db,"rooms"),where("code","==",code),limit(1));const snap=await getDocs(q);
+  const q=query(collection(db,"rooms"),where("code","==",code),limit(1));
+  const snap=await getDocs(q);
   if(snap.empty){setSetupError("해당 초대 코드를 찾을 수 없어요.");return}
   const r=snap.docs[0],memberRef=doc(db,"rooms",r.id,"members",currentUser.uid),old=await getDoc(memberRef);
   if(old.exists()) await updateDoc(memberRef,{active:true,name:currentUser.displayName||"사용자",photoURL:currentUser.photoURL||""});
@@ -151,75 +199,140 @@ async function joinRoom(){
   await enterRoom(r.id);
  }catch(e){setSetupError("입장하지 못했어요: "+e.message)}
 }
-function cleanupRoom(){if(memberUnsub)memberUnsub();if(messageUnsub)messageUnsub();if(roomUnsub)roomUnsub();memberUnsub=messageUnsub=roomUnsub=null;currentRoomId=null;currentMemberRef=null}
+
+function cleanupRoom(){
+ if(memberUnsub)memberUnsub();
+ if(messageUnsub)messageUnsub();
+ if(roomUnsub)roomUnsub();
+ memberUnsub=messageUnsub=roomUnsub=null;
+ currentRoomId=null;
+ currentMemberRef=null;
+}
+
 async function enterRoom(roomId){
- cleanupRoom();currentRoomId=roomId;currentMemberRef=doc(db,"rooms",roomId,"members",currentUser.uid);
- localStorage.setItem("studyBattleRoom",roomId);$("roomSetup").classList.add("hidden");$("roomView").classList.remove("hidden");
- const roomSnap=await getDoc(doc(db,"rooms",roomId));if(!roomSnap.exists()){toast("공부방을 찾을 수 없어요.");return}
- $("roomTitle").textContent=roomSnap.data().name||"공부방";$("roomCode").textContent=roomSnap.data().code||"------";
- const mySnap=await getDoc(currentMemberRef);const mine=mySnap.data()||{};
+ cleanupRoom();
+ currentRoomId=roomId;
+ currentMemberRef=doc(db,"rooms",roomId,"members",currentUser.uid);
+ localStorage.setItem("studyBattleRoom",roomId);
+ $("roomSetup").classList.add("hidden");
+ $("roomView").classList.remove("hidden");
+ const roomSnap=await getDoc(doc(db,"rooms",roomId));
+ if(!roomSnap.exists()){toast("공부방을 찾을 수 없어요.");return}
+ $("roomTitle").textContent=roomSnap.data().name||"공부방";
+ $("roomCode").textContent=roomSnap.data().code||"------";
+ const mySnap=await getDoc(currentMemberRef);
+ const mine=mySnap.data()||{};
  elapsedToday=mine.todayDate===dayKey()?(mine.todaySeconds||0):0;
  if(mine.todayDate!==dayKey())await updateDoc(currentMemberRef,{todayDate:dayKey(),todaySeconds:0});
  renderTimer();
  memberUnsub=onSnapshot(collection(db,"rooms",roomId,"members"),snap=>{
   memberData=snap.docs.map(d=>d.data()).filter(m=>m.active!==false);
-  renderMembers();const me=memberData.find(m=>m.uid===currentUser.uid);if(me){$("totalTime").textContent=human(me.totalSeconds||0);if(me.todayDate===dayKey())elapsedToday=Math.max(elapsedToday,me.todaySeconds||0);renderTimer()}
+  renderMembers();
+  const me=memberData.find(m=>m.uid===currentUser.uid);
+  if(me){
+   $("totalTime").textContent=human(me.totalSeconds||0);
+   if(me.todayDate===dayKey())elapsedToday=Math.max(elapsedToday,me.todaySeconds||0);
+   renderTimer();
+  }
  });
  const mq=query(collection(db,"rooms",roomId,"messages"),orderBy("createdAt","asc"),limit(80));
  messageUnsub=onSnapshot(mq,snap=>renderMessages(snap.docs.map(d=>d.data())));
  renderWeekly();
 }
-function renderTimer(){$("timer").textContent=fmt(elapsedToday+(timerRunning?(Date.now()-timerStartedAt)/1000:0));$("timerStatus").innerHTML=timerRunning?'<span class="dot"></span>공부 중':'<span class="dot"></span>대기 중';$("timerStatus").style.background=timerRunning?"#eef8f3":"#f1f3f7";$("timerStatus").style.color=timerRunning?"#15966b":"#788398";$("startTimer").classList.toggle("hidden",timerRunning);$("stopTimer").classList.toggle("hidden",!timerRunning)}
+
+function renderTimer(){
+ $("timer").textContent=fmt(elapsedToday+(timerRunning?(Date.now()-timerStartedAt)/1000:0));
+ $("timerStatus").innerHTML=timerRunning?'<span class="dot"></span>공부 중':'<span class="dot"></span>대기 중';
+ $("timerStatus").style.background=timerRunning?"#eef8f3":"#f1f3f7";
+ $("timerStatus").style.color=timerRunning?"#15966b":"#788398";
+ $("startTimer").classList.toggle("hidden",timerRunning);
+ $("stopTimer").classList.toggle("hidden",!timerRunning);
+}
+
 function renderMembers(){
  const sorted=[...memberData].sort((a,b)=>(b.todayDate===dayKey()?b.todaySeconds||0:0)-(a.todayDate===dayKey()?a.todaySeconds||0:0));
- $("membersList").innerHTML=sorted.length?sorted.map((m,i)=>{let sec=m.todayDate===dayKey()?m.todaySeconds||0:0;let avatar=m.photoURL?`<img src="${safeText(m.photoURL)}">`:safeText((m.name||"?").slice(0,1));return `<div class="member"><div class="rank">${i+1}위</div><div class="avatar">${avatar}</div><div class="member-info"><b>${safeText(m.name||"사용자")} ${m.uid===currentUser.uid?'<span class="tiny">(나)</span>':""}</b><span class="tiny">${m.uid===currentUser.uid?"내 공부 기록": "오늘의 공부시간"}</span></div><div class="member-time">${fmt(sec)}</div></div>`}).join(""):'<div class="empty">아직 참여한 친구가 없어요.</div>';
+ $("membersList").innerHTML=sorted.length?sorted.map((m,i)=>{
+  let sec=m.todayDate===dayKey()?m.todaySeconds||0:0;
+  let avatar=m.photoURL?`<img src="${safeText(m.photoURL)}">`:safeText((m.name||"?").slice(0,1));
+  return `<div class="member"><div class="rank">${i+1}위</div><div class="avatar">${avatar}</div><div class="member-info"><b>${safeText(m.name||"사용자")} ${m.uid===currentUser.uid?'<span class="tiny">(나)</span>':""}</b><span class="tiny">${m.uid===currentUser.uid?"내 공부 기록": "오늘의 공부시간"}</span></div><div class="member-time">${fmt(sec)}</div></div>`;
+ }).join(""):'<div class="empty">아직 참여한 친구가 없어요.</div>';
 }
+
 async function startTimer(){
  if(!currentRoomId||timerRunning)return;
  if(document.hidden||!document.hasFocus()){toast("창이 활성화된 상태에서 시작해 주세요.");return}
- timerRunning=true;timerStartedAt=Date.now();lastFlushAt=Date.now();renderTimer();
+ timerRunning=true;
+ timerStartedAt=Date.now();
+ lastFlushAt=Date.now();
+ renderTimer();
  flushHandle=setInterval(()=>{if(timerRunning)flushTime(false)},5000);
 }
+
 async function flushTime(final){
  if(!timerRunning||!currentMemberRef)return;
- const now=Date.now(),delta=Math.max(0,Math.floor((now-lastFlushAt)/1000));if(delta<1)return;
- lastFlushAt+=delta*1000;elapsedToday+=delta;timerStartedAt=now;renderTimer();
+ const now=Date.now(),delta=Math.max(0,Math.floor((now-lastFlushAt)/1000));
+ if(delta<1)return;
+ lastFlushAt+=delta*1000;
+ elapsedToday+=delta;
+ timerStartedAt=now;
+ renderTimer();
  const today=dayKey();
  try{
   await runTransaction(db,async tx=>{
-   const snap=await tx.get(currentMemberRef);if(!snap.exists())return;
+   const snap=await tx.get(currentMemberRef);
+   if(!snap.exists())return;
    const d=snap.data(),base=d.todayDate===today?(d.todaySeconds||0):0;
    tx.update(currentMemberRef,{totalSeconds:increment(delta),todaySeconds:base+delta,todayDate:today,lastStudiedAt:serverTimestamp()});
    const dayRef=doc(db,"rooms",currentRoomId,"members",currentUser.uid,"days",today);
    tx.set(dayRef,{date:today,seconds:increment(delta)},{merge:true});
   });
- }catch(e){console.error(e);toast("기록 저장에 실패했어요. 연결 상태를 확인해 주세요.")}
+ }catch(e){
+  console.error(e);
+  toast("기록 저장에 실패했어요. 연결 상태를 확인해 주세요.");
+ }
 }
+
 async function pauseTimer(silent){
  if(!timerRunning)return;
- clearInterval(flushHandle);await flushTime(true);timerRunning=false;renderTimer();if(!silent)toast("공부 시간을 저장했어요.");
+ clearInterval(flushHandle);
+ await flushTime(true);
+ timerRunning=false;
+ renderTimer();
+ if(!silent)toast("공부 시간을 저장했어요.");
 }
+
 function renderMessages(list){
- const box=$("messages");if(!list.length){box.innerHTML='<div class="empty">첫 응원 메시지를 보내 보세요!</div>';return}
- box.innerHTML=list.map(m=>`<div class="msg ${m.uid===currentUser.uid?"mine":""}"><b>${safeText(m.name||"사용자")}</b><span>${safeText(m.text||"")}</span></div>`).join("");box.scrollTop=box.scrollHeight;
+ const box=$("messages");
+ if(!list.length){box.innerHTML='<div class="empty">첫 응원 메시지를 보내 보세요!</div>';return}
+ box.innerHTML=list.map(m=>`<div class="msg ${m.uid===currentUser.uid?"mine":""}"><b>${safeText(m.name||"사용자")}</b><span>${safeText(m.text||"")}</span></div>`).join("");
+ box.scrollTop=box.scrollHeight;
 }
+
 async function sendMessage(){
- const text=$("messageInput").value.trim();if(!text||!currentRoomId)return;
+ const text=$("messageInput").value.trim();
+ if(!text||!currentRoomId)return;
  $("sendMessage").disabled=true;
- try{await addDoc(collection(db,"rooms",currentRoomId,"messages"),{uid:currentUser.uid,name:currentUser.displayName||"사용자",text,createdAt:serverTimestamp()});$("messageInput").value=""}
- catch(e){toast("메시지를 보내지 못했어요.")}
+ try{
+  await addDoc(collection(db,"rooms",currentRoomId,"messages"),{uid:currentUser.uid,name:currentUser.displayName||"사용자",text,createdAt:serverTimestamp()});
+  $("messageInput").value="";
+ }catch(e){toast("메시지를 보내지 못했어요.")}
  finally{$("sendMessage").disabled=false}
 }
+
 async function renderWeekly(){
- const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
+ const days=[];
+ for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
  try{
   const refs=days.map(d=>doc(db,"rooms",currentRoomId,"members",currentUser.uid,"days",dayKey(d)));
   const snaps=await Promise.all(refs.map(r=>getDoc(r)));
   const vals=snaps.map((s,i)=>({label:["일","월","화","수","목","금","토"][days[i].getDay()],seconds:s.exists()?s.data().seconds||0:0}));
   const max=Math.max(3600,...vals.map(x=>x.seconds));
   $("weeklyBars").innerHTML=vals.map(v=>`<div class="barrow"><span>${v.label}요일</span><div class="track"><div class="fill" style="width:${Math.max(0,v.seconds/max*100)}%"></div></div><b style="text-align:right">${Math.floor(v.seconds/3600)}h ${Math.floor(v.seconds%3600/60)}m</b></div>`).join("");
- }catch(e){$("weeklyBars").innerHTML='<div class="empty">통계를 불러오지 못했어요.</div>'}
+ }catch(e){
+  $("weeklyBars").innerHTML='<div class="empty">통계를 불러오지 못했어요.</div>';
+ }
 }
+
 init().catch(e=>{console.error(e);alert("초기화 오류: "+e.message)});
 </script>
 </body>
